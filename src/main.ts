@@ -5,6 +5,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const menuToggle = document.querySelector<HTMLButtonElement>('#menuToggle');
     const primaryNav = document.querySelector<HTMLElement>('#primaryNav');
     const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.primary-nav a'));
+    const dockLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('#sectionDock a'));
+    const dockInner = document.querySelector<HTMLElement>('.section-dock__inner');
     const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id]'));
 
     /* Mobile navigation ------------------------------------------------ */
@@ -31,6 +33,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* Active section highlighting -------------------------------------- */
+    let lastActiveId = '';
+
     const setActiveLink = (): void => {
         let currentId = '';
         const offset = window.scrollY + 140;
@@ -39,9 +43,28 @@ document.addEventListener('DOMContentLoaded', () => {
             if (section.offsetTop <= offset) currentId = section.id;
         });
 
-        navLinks.forEach((link) => {
-            link.classList.toggle('active', link.getAttribute('href') === `#${currentId}`);
+        [...navLinks, ...dockLinks].forEach((link) => {
+            const isActive = link.getAttribute('href') === `#${currentId}`;
+            link.classList.toggle('active', isActive);
+
+            if (isActive) {
+                link.setAttribute('aria-current', 'location');
+            } else {
+                link.removeAttribute('aria-current');
+            }
         });
+
+        if (currentId !== lastActiveId && dockInner && dockInner.scrollWidth > dockInner.clientWidth) {
+            const activeDockLink = dockLinks.find((link) => link.getAttribute('href') === `#${currentId}`);
+
+            if (activeDockLink) {
+                const target = (activeDockLink.offsetLeft - dockInner.offsetLeft) - (dockInner.clientWidth - activeDockLink.offsetWidth) / 2;
+                const behavior: ScrollBehavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+                dockInner.scrollTo({ left: Math.max(0, target), behavior });
+            }
+        }
+
+        lastActiveId = currentId;
     };
 
     window.addEventListener('scroll', setActiveLink, { passive: true });
